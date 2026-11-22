@@ -42,11 +42,7 @@ public partial class MainWindowViewModel : ViewModelBase,
     [ObservableProperty] public partial ViewModelBase? TopOverlayContent { get; set; }
     [ObservableProperty] public partial bool IsOverlayDismissible { get; private set; } = true;
     public ObservableCollection<ViewModelBase> ErrorMessages { get; } = [];
-
-    /// <summary>
-    /// История уведомлений для боковой панели. Попапы (ErrorMessages) исчезают
-    /// автоматически, а здесь запись остаётся до ручного закрытия или «Очистить всё».
-    /// </summary>
+    
     public ObservableCollection<MessageUserControlViewModel> NotificationHistory { get; } = [];
 
     public NotificationUserControlViewModel NotificationViewModel { get; }
