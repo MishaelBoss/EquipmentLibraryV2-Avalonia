@@ -10,7 +10,7 @@
     <AssemblyTitle>EquipmentLibraryV2_Avalonia</AssemblyTitle>
     <AssemblyName>EquipmentLibraryV2_Avalonia</AssemblyName>
     <ApplicationIcon>Assets\Logo\logo.ico</ApplicationIcon>
-    <Version>2.3.1-pre</Version>
+    <Version>2.4.0-pre</Version>
     <Title>Equipment Library v2</Title>
     <Authors>MishaelBoss</Authors>
     <Description>Cross-platform desktop application for equipment accounting and measurement
@@ -21,8 +21,8 @@ register management.</Description>
     <PackageTags>avalonia csharp dotnet postgresql equipment-management </PackageTags>
     <Company>Michael Development</Company>
     <Product>Equipment Library v2</Product>
-    <AssemblyVersion>2.3.1.1</AssemblyVersion>
-    <FileVersion>2.3.1.1</FileVersion>
+    <AssemblyVersion>2.4.0.4</AssemblyVersion>
+    <FileVersion>2.4.0.4</FileVersion>
     <NeutralLanguage>ru</NeutralLanguage>
   </PropertyGroup>
 
@@ -32,10 +32,10 @@ register management.</Description>
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
@@ -45,21 +45,20 @@ register management.</Description>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
     <PackageReference Include="Humanizer" Version="3.0.10" />
     <PackageReference Include="Humanizer.Core.ru" Version="3.0.10" />
-    <PackageReference Include="Mapster" Version="10.0.14" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageReference Include="Mapster" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
-    <PackageReference Include="Serilog" Version="4.4.0" />
-    <PackageReference Include="Serilog.Expressions" Version="5.0.0" />
-    <PackageReference Include="Serilog.Sinks.Async" Version="2.1.0" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.17" />
-    <PackageReference Include="Svg.Skia" Version="5.2.3" />
-    <PackageReference Include="TextCopy" Version="6.2.1" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Serilog.Expressions" Version="5.1.1" />
+    <PackageReference Include="Serilog.Sinks.Async" Version="2.2.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.2.0.2" />
+    <PackageReference Include="Svg.Skia" Version="6.0.0" />
   </ItemGroup>
 
   <ItemGroup>

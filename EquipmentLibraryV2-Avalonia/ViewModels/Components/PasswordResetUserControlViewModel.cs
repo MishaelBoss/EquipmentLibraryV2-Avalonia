@@ -1,5 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -90,11 +93,13 @@ public partial class PasswordResetUserControlViewModel(long? userId = null, stri
     }
 
     [RelayCommand]
-    public void CloseAndCopyPassword()
+    public async Task CloseAndCopyPassword()
     {
         if (!string.IsNullOrEmpty(GeneratedPassword))
         {
-            TextCopy.ClipboardService.SetText(GeneratedPassword);
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow.Clipboard: { } clipboard })
+                await clipboard.SetTextAsync(GeneratedPassword);
+            
             Log.Information("Password copied to clipboard and dialog closed. UserId={UserId}, Login={Login}", userId, Login);
 
             WeakReferenceMessenger.Default.Send(
@@ -116,11 +121,13 @@ public partial class PasswordResetUserControlViewModel(long? userId = null, stri
     }
 
     [RelayCommand]
-    public void CopyPassword()
+    public async Task CopyPassword()
     {
         if (!string.IsNullOrEmpty(GeneratedPassword))
         {
-            TextCopy.ClipboardService.SetText(GeneratedPassword);
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow.Clipboard: { } clipboard })
+                await clipboard.SetTextAsync(GeneratedPassword);
+            
             Log.Information("Password copied to clipboard. UserId={UserId}, Login={Login}", userId, Login);
 
             WeakReferenceMessenger.Default.Send(

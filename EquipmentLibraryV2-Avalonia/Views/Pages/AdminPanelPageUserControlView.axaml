@@ -93,7 +93,7 @@
 						<ScrollViewer Margin="10">
 							<ItemsControl ItemsSource="{Binding UserList}">
 								<ItemsControl.ItemTemplate>
-									<DataTemplate DataType="cvm:CartUserViewModel">
+									<DataTemplate x:DataType="cvm:CartUserViewModel">
 										<Border Classes="UserCard">
 											<Grid Margin="12" ColumnDefinitions="Auto, *, Auto">
 												<Border Grid.Column="0"

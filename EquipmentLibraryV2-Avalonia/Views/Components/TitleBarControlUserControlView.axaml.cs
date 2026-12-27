@@ -5,50 +5,11 @@ namespace EquipmentLibraryV2_Avalonia.Views.Components;
 
 public partial class TitleBarControlUserControlView : UserControl
 {
-    public static readonly StyledProperty<string> TitleProperty =
-        AvaloniaProperty.Register<TitleBarControlUserControlView, string>(
-            nameof(Title),
-            defaultValue: string.Empty);
+    [GeneratedStyledProperty] public partial string Title { get; set; }
+    [GeneratedStyledProperty(DefaultValue = true)] public partial bool IsMinimizeButton { get; set; }
+    [GeneratedStyledProperty(DefaultValue = true)] public partial bool IsMaximizeRestoreButton { get; set; }
+    [GeneratedStyledProperty(DefaultValue = true)] public partial bool IsCloseButton { get; set; }
 
-    public static readonly StyledProperty<bool> IsMinimizeButtonProperty =
-        AvaloniaProperty.Register<TitleBarControlUserControlView, bool>(
-            nameof(IsMinimizeButton),
-            defaultValue: true);
-
-    public static readonly StyledProperty<bool> IsMaximizeRestoreButtonProperty =
-        AvaloniaProperty.Register<TitleBarControlUserControlView, bool>(
-            nameof(IsMaximizeRestoreButton),
-            defaultValue: true);
-
-    public static readonly StyledProperty<bool> IsCloseButtonProperty =
-        AvaloniaProperty.Register<TitleBarControlUserControlView, bool>(
-            nameof(IsCloseButton),
-            defaultValue: true);
-
-    public string Title
-    {
-        get => GetValue(TitleProperty);
-        set => SetValue(TitleProperty, value);
-    }
-
-    public bool IsMinimizeButton
-    {
-        get => GetValue(IsMinimizeButtonProperty);
-        set => SetValue(IsMinimizeButtonProperty, value);
-    }
-
-    public bool IsMaximizeRestoreButton
-    {
-        get => GetValue(IsMaximizeRestoreButtonProperty);
-        set => SetValue(IsMaximizeRestoreButtonProperty, value);
-    }
-
-    public bool IsCloseButton
-    {
-        get => GetValue(IsCloseButtonProperty);
-        set => SetValue(IsCloseButtonProperty, value);
-    }
-    
     public TitleBarControlUserControlView()
     {
         InitializeComponent();

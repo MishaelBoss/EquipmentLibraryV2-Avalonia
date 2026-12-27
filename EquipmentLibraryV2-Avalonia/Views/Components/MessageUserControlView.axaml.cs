@@ -1,4 +1,3 @@
-using System;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
@@ -36,9 +35,7 @@ public partial class MessageUserControlView : UserControl
 
         if (_viewModel?.IsClosing == true)
             return;
-
-        // Начальное состояние выставляется без transition, чтобы появление
-        // анимировалось от него, а не наоборот.
+        
         var transitions = Transitions;
         Transitions = null;
 
@@ -60,9 +57,7 @@ public partial class MessageUserControlView : UserControl
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
 
         _viewModel = null;
-
-        // Одна и та же ViewModel может показываться и в попапе, и в истории,
-        // поэтому после переиспользования контейнера сбрасываем состояние.
+        
         var transitions = Transitions;
         Transitions = null;
         Opacity = 1;
