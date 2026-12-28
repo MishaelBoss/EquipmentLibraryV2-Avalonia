@@ -29,6 +29,7 @@ public partial class AdminPanelPageUserControlViewModel : ViewModelBase, IRecipi
     partial void OnShowActiveUsersChanged(bool value) => _ = ScheduleSearchAsync();
     partial void OnShowInactiveUsersChanged(bool value) => _ = ScheduleSearchAsync();
 
+    private readonly object _searchCtsLock = new();
     private CancellationTokenSource _searchCancellationTokenSource = new();
     private readonly SemaphoreSlim _loadingSemaphore = new(1, 1);
 
@@ -78,7 +79,6 @@ public partial class AdminPanelPageUserControlViewModel : ViewModelBase, IRecipi
     {
         try
         {
-            await AuthService.TryAutoLoginAsync();
             await LoadUsersWithResetAsync();
         }
         catch (Exception ex)
@@ -91,9 +91,14 @@ public partial class AdminPanelPageUserControlViewModel : ViewModelBase, IRecipi
     {
         try
         {
-            await _searchCancellationTokenSource.CancelAsync();
-            _searchCancellationTokenSource = new CancellationTokenSource();
-            var token = _searchCancellationTokenSource.Token;
+            CancellationToken token;
+            lock (_searchCtsLock)
+            {
+                _searchCancellationTokenSource.Cancel();
+                _searchCancellationTokenSource.Dispose();
+                _searchCancellationTokenSource = new CancellationTokenSource();
+                token = _searchCancellationTokenSource.Token;
+            }
 
             await Task.Delay(300, token);
 
@@ -125,7 +130,7 @@ public partial class AdminPanelPageUserControlViewModel : ViewModelBase, IRecipi
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            UserList.Clear();
+            await Dispatcher.UIThread.InvokeAsync(() => UserList.Clear());
 
             var userIds = await GetFilteredUserIdsAsync(cancellationToken);
 
@@ -144,8 +149,11 @@ public partial class AdminPanelPageUserControlViewModel : ViewModelBase, IRecipi
         catch (Exception ex)
         {
             Log.Error(ex, "Error loading users");
-            await Dispatcher.UIThread.InvokeAsync(() => IsLoading = true);
-            UserList.Clear();
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                IsLoading = false;
+                UserList.Clear();
+            });
         }
         finally
         {
@@ -160,51 +168,44 @@ public partial class AdminPanelPageUserControlViewModel : ViewModelBase, IRecipi
 
         var userIds = new List<long>();
 
-        try
+        await using var connection = new NpgsqlConnection(await AppConfig.ConnectionAsync());
+        await connection.OpenAsync(cancellationToken);
+
+        var sql = "SELECT DISTINCT u.id FROM public.users u WHERE 1=1";
+        var parameters = new List<NpgsqlParameter>();
+
+        if (ShowActiveUsers && !ShowInactiveUsers)
         {
-            await using var connection = new NpgsqlConnection(await AppConfig.ConnectionAsync());
-            await connection.OpenAsync(cancellationToken);
-
-            var sql = "SELECT DISTINCT u.id FROM public.users u WHERE 1=1";
-            var parameters = new List<NpgsqlParameter>();
-
-            if (ShowActiveUsers && !ShowInactiveUsers)
-            {
-                sql += " AND u.is_active = true";
-            }
-            else if (!ShowActiveUsers && ShowInactiveUsers)
-            {
-                sql += " AND u.is_active = false";
-            }
-
-            if (!string.IsNullOrWhiteSpace(SearchText) && SearchText != "%")
-            {
-                sql += " AND (u.login ILIKE @search OR u.first_name ILIKE @search OR u.last_name ILIKE @search)";
-                parameters.Add(new NpgsqlParameter("@search", $"%{SearchText}%"));
-            }
-
-            if (currentUserId.HasValue) 
-            {
-                sql += " AND u.id != @currentUserId";
-                parameters.Add(new NpgsqlParameter("@currentUserId", currentUserId.Value));
-            }
-
-            await using var command = new NpgsqlCommand(sql, connection);
-            command.Parameters.AddRange(parameters.ToArray());
-
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                if (!reader.IsDBNull(0))
-                {
-                    userIds.Add(reader.GetInt64(0));
-                }
-            }
+            sql += " AND u.is_active = true";
         }
-        catch (Exception ex)
+        else if (!ShowActiveUsers && ShowInactiveUsers)
         {
-            Log.Error("Error getting filtered user IDs {ExMessage}", ex.Message);
+            sql += " AND u.is_active = false";
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchText) && SearchText != "%")
+        {
+            sql += " AND (u.login ILIKE @search OR u.first_name ILIKE @search OR u.last_name ILIKE @search)";
+            parameters.Add(new NpgsqlParameter("@search", $"%{SearchText}%"));
+        }
+
+        if (currentUserId.HasValue) 
+        {
+            sql += " AND u.id != @currentUserId";
+            parameters.Add(new NpgsqlParameter("@currentUserId", currentUserId.Value));
+        }
+
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddRange(parameters.ToArray());
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            if (!reader.IsDBNull(0))
+            {
+                userIds.Add(reader.GetInt64(0));
+            }
         }
 
         return userIds;
@@ -275,8 +276,11 @@ public partial class AdminPanelPageUserControlViewModel : ViewModelBase, IRecipi
     {
         IsActive = false;
             
-        _searchCancellationTokenSource.Cancel();
-        _searchCancellationTokenSource.Dispose();
+        lock (_searchCtsLock)
+        {
+            _searchCancellationTokenSource.Cancel();
+            _searchCancellationTokenSource.Dispose();
+        }
             
         _loadingSemaphore.Dispose();
 

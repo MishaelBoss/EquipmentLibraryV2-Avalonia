@@ -167,7 +167,7 @@ public partial class MainWindowViewModel : ViewModelBase,
         if(Infrastructure.App.IsDeveloperMode) Log.Information("In developer mode");
             
         try {
-            await Task.WhenAll(LoadVersion(), CheckNetworkAsync());
+            await Task.WhenAll(LoadVersion(), CheckNetworkAsync(), AuthService.TryAutoLoginAsync());
             Log.Information("Initialization completed successfully");
         }
         catch (Exception ex)
@@ -373,9 +373,6 @@ public partial class MainWindowViewModel : ViewModelBase,
     private async Task AutoDismissAsync(MessageUserControlViewModel viewModel, int seconds = 5)
     {
         await Task.Delay(TimeSpan.FromSeconds(seconds));
-
-        // Из попапов убираем, но в истории оставляем — как в Rider:
-        // уведомление можно посмотреть позже в боковой панели.
         await Dispatcher.UIThread.InvokeAsync(() => ErrorMessages.Remove(viewModel));
     }
 

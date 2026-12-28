@@ -138,12 +138,10 @@ public partial class RightBoardUserControlViewModel : ViewModelBase,
         _isInternalNavigation = false;
     }
 
-    private async void UpdateUi()
+    private void UpdateUi()
     {
         try
         {
-            await AuthService.TryAutoLoginAsync();
-
             Buttons.Clear();
 
             var roleId = AuthService.CurrentSession?.UserRole ?? 0;
@@ -171,7 +169,7 @@ public partial class RightBoardUserControlViewModel : ViewModelBase,
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Critical error during dashboard initialization or auto-login process");
+            Log.Error(ex, "Critical error during dashboard initialization");
         }
     }
 

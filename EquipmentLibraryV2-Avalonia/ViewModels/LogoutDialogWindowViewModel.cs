@@ -17,11 +17,11 @@ public partial class LogoutDialogWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    public void Logout(Window? window)
+    public async Task Logout(Window? window)
     {
         var login = AuthService.CurrentSession?.Login;
 
-        AuthService.Logout();
+        await AuthService.LogoutAsync();
 
         WeakReferenceMessenger.Default.Send(
             new ShowOrHideNotification(

@@ -196,8 +196,8 @@ C#-проверки ролей закрывают основные обходы 
 
 Serilog пишет в `%LOCALAPPDATA%\<имя_процесса>\logs\`:
 
-- `main-log-dd_MM_yyyy.txt` — все события, хранится 14 дней
-- `errors-log-dd_MM_yyyy.txt` — только Warning/Error/Fatal, хранится 7 дней
+- `main-log-YYYYMMDD.txt` — все события, хранится 14 дней
+- `errors-log-YYYYMMDD.txt` — только Warning/Error/Fatal, хранится 7 дней
 
 Дополнительно логи дублируются в консоль. Необработанные исключения приложения и задач логируются как
 `Fatal`/`Error`.

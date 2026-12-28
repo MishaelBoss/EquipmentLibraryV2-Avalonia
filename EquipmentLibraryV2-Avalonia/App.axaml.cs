@@ -27,7 +27,7 @@ public class App : Application
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.InputEncoding = System.Text.Encoding.UTF8;
         
-        SetupGlobalExceptionHandlers();
+        SetupExitLogging();
 
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -46,20 +46,8 @@ public class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private void SetupGlobalExceptionHandlers()
+    private void SetupExitLogging()
     {
-        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-        {
-            var ex = args.ExceptionObject as Exception;
-            Log.Fatal(ex, "Unhandled AppDomain exception. Terminating={IsTerminating}", args.IsTerminating);
-        };
-
-        TaskScheduler.UnobservedTaskException += (_, args) =>
-        {
-            Log.Fatal(args.Exception, "Unobserved task exception");
-            args.SetObserved();
-        };
-
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.Exit += (_, _) =>

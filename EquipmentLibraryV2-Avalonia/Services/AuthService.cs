@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Messaging;
+﻿using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Messaging;
 using Dapper;
 using EquipmentLibraryV2_Avalonia.Models;
 using Npgsql;
@@ -27,6 +28,7 @@ public static class AuthService
 
     private static CancellationTokenSource? _healthCheckCts;
     private static Task? _healthCheckTask;
+    private static string? _currentTokenHash;
 
     private static string CookiePath => Path.Combine(AppPaths.UserDataDir, "login.cookie");
 
@@ -79,6 +81,7 @@ public static class AuthService
             Log.Information("User {Username} logged in successfully. Session id: {UserId}, role: {UserRole}",
                 user.Login, user.Id, user.UserRole);
 
+            _currentTokenHash = HashToken(token);
             await SaveLoginCookieAsync(CurrentSession.Id, CurrentSession.Login, token, DateTime.Now.Add(SessionLifetime));
 
             WeakReferenceMessenger.Default.Send(new LoginMessage());
@@ -222,6 +225,9 @@ public static class AuthService
 
             Log.Information("TryAutoLoginAsync finished with result {Result}", result);
 
+            if (result)
+                WeakReferenceMessenger.Default.Send(new LoginMessage());
+
             return result;
         }
         catch (Exception ex)
@@ -273,6 +279,7 @@ public static class AuthService
             Log.Information("Auto-login successful for user {Login}, session id {UserId}, role {UserRole}",
                 user.Login, CurrentSession.Id, CurrentSession.UserRole);
 
+            _currentTokenHash = HashToken(data.Token);
             StartSessionHealthCheck();
             
             return true;
@@ -284,7 +291,7 @@ public static class AuthService
         }
     }
 
-    public static void Logout()
+    public static async Task LogoutAsync()
     {
         Log.Information("Logout started");
 
@@ -296,12 +303,13 @@ public static class AuthService
 
             if (token is not null)
             {
-                _ = DeleteSessionByTokenAsync(token);
+                await DeleteSessionByTokenAsync(token);
             }
 
             DeleteLoginCookie();
 
             CurrentSession = null;
+            _currentTokenHash = null;
             WeakReferenceMessenger.Default.Send(new LogoutMessage());
             
             Log.Information("Logout completed");
@@ -350,19 +358,28 @@ public static class AuthService
             {
                 await Task.Delay(TimeSpan.FromSeconds(10), ct);
                 var session = CurrentSession;
-                if (session is null)
+                var tokenHash = _currentTokenHash;
+                if (session is null || tokenHash is null)
                     continue;
 
                 await using var connection = new NpgsqlConnection(await AppConfig.ConnectionAsync());
                 await connection.OpenAsync();
 
-                const string sql = "SELECT is_active FROM public.users WHERE id = @id";
-                var isActive = await connection.ExecuteScalarAsync<bool?>(sql, new { id = session.Id });
+                const string sql = """
+                    SELECT EXISTS(
+                        SELECT 1
+                        FROM public.user_sessions s
+                        INNER JOIN public.users u ON u.id = s.user_id
+                        WHERE s.token_hash = @tokenHash
+                          AND s.expires_at > now()
+                          AND u.is_active = true)
+                    """;
+                var isSessionValid = await connection.ExecuteScalarAsync<bool>(sql, new { tokenHash });
 
-                if (isActive == true) continue;
+                if (isSessionValid) continue;
                 
-                Log.Warning("Session {UserId} is no longer valid (user missing or deactivated). Forcing logout", session.Id);
-                Logout();
+                Log.Warning("Session {UserId} is no longer valid (revoked, expired or user deactivated). Forcing logout", session.Id);
+                await Dispatcher.UIThread.InvokeAsync(async () => await LogoutAsync());
                 break;
             }
             catch (OperationCanceledException)

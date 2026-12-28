@@ -12,12 +12,13 @@ using EquipmentLibraryV2_Avalonia.Messages;
 using EquipmentLibraryV2_Avalonia.Services;
 using EquipmentLibraryV2_Avalonia.Validators.Pages;
 using EquipmentLibraryV2_Avalonia.ViewModels.Components;
-using Mapster;
 
 namespace EquipmentLibraryV2_Avalonia.ViewModels.Pages;
 
 public partial class WorkAreaUserControlViewModel : ViewModelBase
 {
+    private static readonly WorkAreaValidator Validator = new();
+
     [ObservableProperty] public partial int TotalObjects { get; set; }
     [ObservableProperty] public partial ObservableCollection<EquipmentType> EquipmentTypes { get; set; } = [];
     [ObservableProperty] public partial EquipmentType? SelectedEquipmentType { get; set; }
@@ -31,8 +32,7 @@ public partial class WorkAreaUserControlViewModel : ViewModelBase
     {
         Log.Information("Add command started. Title={Title}, EquipmentTypeId={EquipmentTypeId}", Title, SelectedEquipmentType?.Id);
 
-        var validator = new WorkAreaValidator();
-        var result = await validator.ValidateAsync(this);
+        var result = await Validator.ValidateAsync(this);
 
         if (!result.IsValid)
         {
@@ -83,24 +83,28 @@ public partial class WorkAreaUserControlViewModel : ViewModelBase
         Model = string.Empty;
         InvNumber = string.Empty;
 
-        TypeAdapterConfig<WorkAreaUserControlViewModel, EquipmentDb>.NewConfig()
-            .Ignore(dest => dest.EquipmentTypeId) 
-            .Map(dest => dest.InvNum, src => src.InvNumber)
-            .Map(dest => dest.EquipmentTypeId, src => src.SelectedEquipmentType != null ? src.SelectedEquipmentType.Id : 0); 
-        
-        Task.Run(async () =>
+        _ = LoadInitialDataAsync();
+    }
+
+    private async Task LoadInitialDataAsync()
+    {
+        try
         {
             Log.Debug("Initial data refresh started");
             await RefreshDataAsync();
             Log.Debug("Initial data refresh finished");
-        });
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Initial data refresh failed");
+        }
     }
 
     private async Task RefreshDataAsync() 
     {
         Log.Debug("RefreshDataAsync started");
         
-        Dispatcher.UIThread.Post(() => {
+        await Dispatcher.UIThread.InvokeAsync(() => {
             Log.Debug("Clearing EquipmentTypes on UI thread");
             EquipmentTypes.Clear();
         });
@@ -125,8 +129,7 @@ public partial class WorkAreaUserControlViewModel : ViewModelBase
             
             Log.Debug("Executing SQL to load equipment types: {Sql}", sql);
             
-            var dbResult = await connection.QueryAsync<EquipmentType>(sql);
-            var result = dbResult.Adapt<List<EquipmentType>>();
+            var result = (await connection.QueryAsync<EquipmentType>(sql)).ToList();
 
             Log.Information("Loaded {Count} equipment types from database", result.Count);
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -217,6 +220,7 @@ public partial class WorkAreaUserControlViewModel : ViewModelBase
                     }));
 
             Clear();
+            await LoadAllObjectsAsync();
             Log.Debug("Form cleared after insert");
         }
         catch (Exception ex)

@@ -51,12 +51,10 @@ internal sealed class Program
     
     private static void SetupSerilog()
     {
-        var now = DateTime.Now;
-        var datePart = now.ToString("dd_MM_yyyy");
         var logsFolder = Path.Combine(AppPaths.UserDataDir, "logs");
         
-        var mainLogPath = Path.Combine(logsFolder, $"main-log-{datePart}.txt");
-        var errorsLogPath = Path.Combine(logsFolder, $"errors-log-{datePart}.txt");
+        var mainLogPath = Path.Combine(logsFolder, "main-log-.txt");
+        var errorsLogPath = Path.Combine(logsFolder, "errors-log-.txt");
             
         SelfLog.Enable(msg => 
         {

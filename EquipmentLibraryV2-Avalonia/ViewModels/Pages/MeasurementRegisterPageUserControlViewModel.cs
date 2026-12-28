@@ -49,6 +49,7 @@ public partial class MeasurementRegisterPageUserControlViewModel : ViewModelBase
 
     partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(IsEmpty));
 
+    private readonly object _debounceLock = new();
     private CancellationTokenSource _debounceCts = new();
     
     partial void OnEquipmentItemsChanged(ObservableCollection<EquipmentItem> value)
@@ -87,10 +88,14 @@ public partial class MeasurementRegisterPageUserControlViewModel : ViewModelBase
 
     private async Task DebounceFilterChanged()
     {
-        await _debounceCts.CancelAsync();
-        _debounceCts = new CancellationTokenSource();
-        
-        var token = _debounceCts.Token;
+        CancellationToken token;
+        lock (_debounceLock)
+        {
+            _debounceCts.Cancel();
+            _debounceCts.Dispose();
+            _debounceCts = new CancellationTokenSource();
+            token = _debounceCts.Token;
+        }
         
         try
         {
@@ -103,7 +108,7 @@ public partial class MeasurementRegisterPageUserControlViewModel : ViewModelBase
                 Log.Debug("Equipment data reloaded after filter change");
             }
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException)
         {
             Log.Debug("Filter debounce cancelled");
         }
@@ -172,8 +177,11 @@ public partial class MeasurementRegisterPageUserControlViewModel : ViewModelBase
     {
         IsActive = false;
         
-        _debounceCts.Cancel();
-        _debounceCts.Dispose();
+        lock (_debounceLock)
+        {
+            _debounceCts.Cancel();
+            _debounceCts.Dispose();
+        }
         
         GC.SuppressFinalize(this);
     }

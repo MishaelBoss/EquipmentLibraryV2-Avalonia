@@ -28,6 +28,7 @@ public partial class LibraryPageUserControlViewModel : ViewModelBase, IRecipient
 
     partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(IsEmpty));
 
+    private readonly object _debounceLock = new();
     private CancellationTokenSource _debounceCts = new();
     
     partial void OnEquipmentItemsChanged(ObservableCollection<EquipmentItem> value)
@@ -81,11 +82,15 @@ public partial class LibraryPageUserControlViewModel : ViewModelBase, IRecipient
 
     private async Task DebounceFilterChanged()
     {
-        await _debounceCts.CancelAsync();
-        _debounceCts.Dispose();
+        CancellationToken token;
+        lock (_debounceLock)
+        {
+            _debounceCts.Cancel();
+            _debounceCts.Dispose();
+            _debounceCts = new CancellationTokenSource();
+            token = _debounceCts.Token;
+        }
 
-        _debounceCts = new CancellationTokenSource();
-        var token = _debounceCts.Token;
         try
         {
             await Task.Delay(300, token);
@@ -93,9 +98,9 @@ public partial class LibraryPageUserControlViewModel : ViewModelBase, IRecipient
             if (!token.IsCancellationRequested)
                 await LoadAllEquipmentsAsync();
         }
-        catch (TaskCanceledException ex)
+        catch (OperationCanceledException)
         {
-            Log.Error(ex, "Filter changed");
+            Log.Debug("Filter debounce cancelled");
         }
     }
 
@@ -203,8 +208,11 @@ public partial class LibraryPageUserControlViewModel : ViewModelBase, IRecipient
         
         IsActive = false;
         
-        _debounceCts.Cancel();
-        _debounceCts.Dispose();
+        lock (_debounceLock)
+        {
+            _debounceCts.Cancel();
+            _debounceCts.Dispose();
+        }
 
         WeakReferenceMessenger.Default.UnregisterAll(this);
         
