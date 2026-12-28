@@ -133,8 +133,6 @@
 				</Grid>
 			</Grid>
 
-			<!-- Попапы уведомлений в правом нижнем углу окна (как в Rider):
-			     выше контента и боковой панели, но ниже модальных оверлеев. -->
 			<ScrollViewer Grid.Row="1"
 			              ZIndex="5"
 			              Classes="notificationToasts"

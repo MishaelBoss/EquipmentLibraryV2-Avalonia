@@ -3,6 +3,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:donut="using:EquipmentLibraryV2_Avalonia.Controls"
+             xmlns:vm="using:EquipmentLibraryV2_Avalonia.ViewModels.Pages"
+             x:DataType="vm:AnalyticsPageUserControlViewModel"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
              x:Class="EquipmentLibraryV2_Avalonia.Views.Pages.AnalyticsPageUserControlView">
 
@@ -40,7 +42,7 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
+                                        <DataTemplate x:DataType="donut:DonutChartSegment">
                                             <Grid ColumnDefinitions="Auto,8,*,Auto">
                                                 <Border Width="10" Height="10" CornerRadius="2"
                                                         Background="{Binding ColorBrush}" VerticalAlignment="Center"/>
@@ -93,7 +95,7 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
+                                        <DataTemplate x:DataType="donut:DonutChartSegment">
                                             <Grid ColumnDefinitions="Auto,8,*,Auto">
                                                 <Border Width="10" Height="10" CornerRadius="2"
                                                         Background="{Binding ColorBrush}" VerticalAlignment="Center"/>
@@ -146,7 +148,7 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
+                                        <DataTemplate x:DataType="donut:DonutChartSegment">
                                             <Grid ColumnDefinitions="Auto,8,*,Auto">
                                                 <Border Width="10" Height="10" CornerRadius="2"
                                                         Background="{Binding ColorBrush}" VerticalAlignment="Center"/>
