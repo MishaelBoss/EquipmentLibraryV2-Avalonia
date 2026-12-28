@@ -6,5 +6,5 @@ public class WindowSettings
     public double Height { get; set; } = 600;
     public int X { get; set; } = 100;
     public int Y { get; set; } = 100;
-    public string WindowState { get; set; } = "Normal";
+    public string WindowState { get; init; } = "Normal";
 }

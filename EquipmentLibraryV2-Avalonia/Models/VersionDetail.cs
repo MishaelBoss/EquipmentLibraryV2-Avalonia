@@ -8,6 +8,6 @@ public class VersionDetail
 
 public class VersionManifest
 {
-    public Dictionary<string, string> Promos { get; set; } = [];
-    public Dictionary<string, VersionDetail> Detail { get; set; } = [];
+    public Dictionary<string, string> Promos { get; init; } = [];
+    public Dictionary<string, VersionDetail> Detail { get; init; } = [];
 }
