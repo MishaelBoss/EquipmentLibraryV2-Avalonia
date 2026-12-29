@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -6,11 +5,10 @@ using CommunityToolkit.Mvvm.Messaging;
 using EquipmentLibraryV2_Avalonia.Infrastructure;
 using EquipmentLibraryV2_Avalonia.Messages;
 using EquipmentLibraryV2_Avalonia.Models;
-using EquipmentLibraryV2_Avalonia.Services.Interfaces;
 using EquipmentLibraryV2_Avalonia.Services;
+using EquipmentLibraryV2_Avalonia.Services.Interfaces;
 using EquipmentLibraryV2_Avalonia.Validators.Settings;
 using EquipmentLibraryV2_Avalonia.ViewModels.Components;
-using Npgsql;
 using Serilog;
 
 namespace EquipmentLibraryV2_Avalonia.ViewModels.Settings;
@@ -110,118 +108,56 @@ public partial class ConnectionUserControlViewModel: ViewModelBase, ISettingsPag
         Log.Information("Database connection check completed. Success={Success}", ok);
     }
 
-    #region Test
-
     public async Task<bool> ConnectivityChecker()
     {
-        try
+        var validator = new ConnectionValidator();
+        var validationResult = await validator.ValidateAsync(this);
+
+        if (!validationResult.IsValid)
         {
-            var validator = new ConnectionValidator();
-            var validationResult = await validator.ValidateAsync(this);
+            var firstError = validationResult.Errors.First().ErrorMessage;
+            Log.Error("Валидация настроек подключения не пройдена: {Error}", firstError);
 
-            if (!validationResult.IsValid)
-            {
-                var firstError = validationResult.Errors.First().ErrorMessage;
-                Log.Error("Валидация настроек подключения не пройдена: {Error}", firstError);
+            SendNotification(
+                NotificationType.Warning,
+                "Проверьте настройки подключения",
+                firstError);
 
-                WeakReferenceMessenger.Default.Send(
-                    new ShowOrHideNotification(
-                        ErrorAction.Add,
-                        new MessageUserControlViewModel
-                        {
-                            Type = NotificationType.Warning,
-                            Title = "Проверьте настройки подключения",
-                            Object = firstError
-                        }));
-                
-                return false;
-            }
-
-            if (!int.TryParse(Port, out var port)) port = 5432;
-            if (await IsTcpReachableAsync(Ip, port)) return await TestPostgreSqlConnection();
-            WeakReferenceMessenger.Default.Send(
-                new ShowOrHideNotification(
-                    ErrorAction.Add,
-                    new MessageUserControlViewModel
-                    {
-                        Type = NotificationType.Error,
-                        Title = "Сервер PostgreSQL недоступен",
-                        Object = "Проверьте адрес, порт и доступность сервера. " +
-                                 "Убедитесь, что PostgreSQL запущен."
-                    }));
-            return false;
-
-        }
-        catch (Exception ex)
-        {
-            Log.Warning("Connection check failed: {ExMessage}", ex.Message);
             return false;
         }
+
+        var result = await ConnectivityService.CheckConnectionAsync(Ip, Port, Database, User, Password);
+
+        return result switch
+        {
+            ConnectionCheckResult.Success => true,
+            ConnectionCheckResult.ServerUnreachable => NotifyAndFail(
+                "Сервер PostgreSQL недоступен",
+                "Проверьте адрес, порт и доступность сервера. Убедитесь, что PostgreSQL запущен."),
+            _ => NotifyAndFail(
+                "Ошибка подключения к PostgreSQL",
+                "Не удалось подключиться к базе данных. Проверьте настройки подключения и доступность сервера.")
+        };
     }
 
-    private static async Task<bool> IsTcpReachableAsync(string host, int port)
+    private static bool NotifyAndFail(string title, string message)
     {
-        using var tcp = new TcpClient();
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-        try
-        {
-            await tcp.ConnectAsync(host, port, cts.Token);
-            Log.Information("TCP connect to ({Host},{Port}) succeeded", host, port);
-            return tcp.Connected;
-        }
-        catch (OperationCanceledException)
-        {
-            Log.Warning("TCP connect to ({Host},{Port}) timed out after 3s", host, port);
-            return false;
-        }
-        catch (Exception ex)
-        {
-            Log.Warning("TCP connect to ({Host},{Port}) failed: {ExMessage}", host, port, ex.Message);
-            return false;
-        }
+        SendNotification(NotificationType.Error, title, message);
+        return false;
     }
 
-    private async Task<bool> TestPostgreSqlConnection()
+    private static void SendNotification(NotificationType type, string title, string message)
     {
-        var connString = AppConfig.BuildConnectionString(
-            Ip,
-            Port,
-            Database,
-            User,
-            Password,
-            timeoutSeconds: 10,
-            commandTimeoutSeconds: 10,
-            maxPoolSize: 5);
-        
-        try
-        {
-            await using var connection = new NpgsqlConnection(connString);
-            await connection.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand("SELECT 1", connection);
-            var result = await cmd.ExecuteScalarAsync();
-
-            Log.Information("PostgreSQL connection test successful, result {Result}", result);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Log.Warning("PostgreSQL connection failed: {ExMessage}", ex.Message);
-            WeakReferenceMessenger.Default.Send(
-                new ShowOrHideNotification(
-                    ErrorAction.Add,
-                    new MessageUserControlViewModel
-                    {
-                        Type = NotificationType.Error,
-                        Title = "Ошибка подключения к PostgreSQL",
-                        Object = "Не удалось подключиться к базе данных. Проверьте настройки подключения и доступность сервера."
-                    }));
-            
-            return false;
-        }
+        WeakReferenceMessenger.Default.Send(
+            new ShowOrHideNotification(
+                ErrorAction.Add,
+                new MessageUserControlViewModel
+                {
+                    Type = type,
+                    Title = title,
+                    Object = message
+                }));
     }
-
-    #endregion
 
     public bool HasChanges =>
         Ip != _originalIp ||

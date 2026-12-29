@@ -12,6 +12,7 @@ namespace EquipmentLibraryV2_Avalonia.Services;
 internal static class ConnectivityService
 {
     private static readonly Lock SyncRoot = new();
+    private static readonly TimeSpan TcpTimeout = TimeSpan.FromSeconds(3);
     private static bool _lastReachable;
     private static long _lastCheckedUtcTicks;
 
@@ -37,10 +38,7 @@ internal static class ConnectivityService
         if (IsReachableRecently(TimeSpan.FromSeconds(60)))
             return true;
 
-        if (!int.TryParse(AppConfig.Port, out var port))
-            port = 5432;
-
-        var ok = await IsTcpReachableAsync(AppConfig.Ip, port, TimeSpan.FromSeconds(3));
+        var ok = await IsTcpReachableAsync(AppConfig.Ip, ParsePort(AppConfig.Port), TcpTimeout);
         RememberResult(ok);
         return ok;
     }
@@ -52,44 +50,57 @@ internal static class ConnectivityService
         string.IsNullOrWhiteSpace(AppConfig.User) ||
         string.IsNullOrWhiteSpace(AppConfig.Password);
 
+    private static int ParsePort(string port) => int.TryParse(port, out var value) ? value : 5432;
+
     public static async Task<bool> ConnectivityChecker(bool showNotification = true)
     {
-        try
+        if (IsConfigInvalid())
         {
-            if (IsConfigInvalid())
-            {
-                Log.Error("Database connection data is incomplete {PropertyValue0}", AppConfig.Database);
-                return false;
-            }
-
-            if (!int.TryParse(AppConfig.Port, out var port)) port = 5432;
-            if (await IsTcpReachableAsync(AppConfig.Ip, port, TimeSpan.FromSeconds(3)))
-                return await TestPostgreSqlConnection(showNotification);
-            
-            if (showNotification)
-            {
-                WeakReferenceMessenger.Default.Send(
-                    new ShowOrHideNotification(
-                        ErrorAction.Add,
-                        new MessageUserControlViewModel
-                        {
-                            Type = NotificationType.Error,
-                            Title = "Сервер PostgreSQL недоступен",
-                            Object = "Запустите PostgreSQL, чтобы создать базу данных."
-                        }));
-            }
-            
-            return false;
-
-        }
-        catch (Exception ex)
-        {
-            Log.Warning("Connection check failed: {ExMessage}", ex.Message);
+            Log.Error("Database connection data is incomplete {PropertyValue0}", AppConfig.Database);
             return false;
         }
+
+        var result = await CheckConnectionAsync(
+            AppConfig.Ip,
+            AppConfig.Port,
+            AppConfig.Database,
+            AppConfig.User,
+            AppConfig.Password);
+
+        var ok = result == ConnectionCheckResult.Success;
+
+        if (!ok && showNotification)
+        {
+            WeakReferenceMessenger.Default.Send(
+                new ShowOrHideNotification(
+                    ErrorAction.Add,
+                    new MessageUserControlViewModel
+                    {
+                        Type = NotificationType.Error,
+                        Title = "Сервер PostgreSQL недоступен",
+                        Object = "Запустите PostgreSQL, чтобы создать базу данных."
+                    }));
+        }
+
+        return ok;
     }
 
-    public static async Task<bool> IsTcpReachableAsync(string host, int port, TimeSpan timeout)
+    public static async Task<ConnectionCheckResult> CheckConnectionAsync(
+        string host,
+        string port,
+        string database,
+        string user,
+        string password)
+    {
+        if (!await IsTcpReachableAsync(host, ParsePort(port), TcpTimeout))
+            return ConnectionCheckResult.ServerUnreachable;
+
+        return await TestPostgreSqlConnectionAsync(host, port, database, user, password)
+            ? ConnectionCheckResult.Success
+            : ConnectionCheckResult.DatabaseUnavailable;
+    }
+
+    private static async Task<bool> IsTcpReachableAsync(string host, int port, TimeSpan timeout)
     {
         using var tcp = new TcpClient();
         using var cts = new CancellationTokenSource(timeout);
@@ -111,45 +122,35 @@ internal static class ConnectivityService
         }
     }
 
-    private static async Task<bool> TestPostgreSqlConnection(bool showNotification = true)
+    private static async Task<bool> TestPostgreSqlConnectionAsync(
+        string host,
+        string port,
+        string database,
+        string user,
+        string password)
     {
-        var connString = AppConfig.BuildConnectionString(
-            AppConfig.Ip,
-            AppConfig.Port,
-            AppConfig.Database,
-            AppConfig.User,
-            AppConfig.Password,
-            timeoutSeconds: 10,
-            commandTimeoutSeconds: 10,
-            maxPoolSize: 5);
-        
         try
         {
+            var connString = AppConfig.BuildConnectionString(
+                host,
+                port,
+                database,
+                user,
+                password,
+                timeoutSeconds: 10,
+                commandTimeoutSeconds: 10,
+                maxPoolSize: 5);
+
             await using var connection = new NpgsqlConnection(connString);
             await connection.OpenAsync();
 
             await using var cmd = new NpgsqlCommand("SELECT 1", connection);
-
             Log.Information("PostgreSQL connection test successful, result {Result}", await cmd.ExecuteScalarAsync());
             return true;
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "PostgreSQL connection failed"); 
-
-            if (showNotification)
-            {
-                WeakReferenceMessenger.Default.Send(
-                    new ShowOrHideNotification(
-                        ErrorAction.Add,
-                        new MessageUserControlViewModel
-                        {
-                            Type = NotificationType.Error,
-                            Title = "Сервер PostgreSQL недоступен",
-                            Object = "Запустите PostgreSQL, чтобы создать базу данных."
-                        }));
-            }
-            
+            Log.Warning(ex, "PostgreSQL connection failed");
             return false;
         }
     }
